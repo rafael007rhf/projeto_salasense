@@ -1,0 +1,694 @@
+# Documentação do Projeto SalaSense
+
+## 1. Finalidade desta documentação
+
+Esta documentação organiza a base metodológica, técnica e científica do projeto **SalaSense: sistema inteligente de baixo custo para monitoramento do conforto ambiental em salas de aula**. O objetivo é deixar prontos os textos e critérios que poderão ser usados no projeto escrito, no diário de bordo, na apresentação, no banner e na explicação técnica do protótipo.
+
+O SalaSense propõe o desenvolvimento de um sistema composto por sensores de baixo custo, microcontrolador ESP32, armazenamento em cartão microSD e dashboard digital para registro e análise de condições ambientais em salas de aula. O sistema considera variáveis como temperatura, umidade relativa do ar, luminosidade e ruído relativo, transformando esses dados em um **Índice de Conforto Ambiental Escolar**, usado para classificar o ambiente como adequado, em atenção ou inadequado.
+
+---
+
+# 2. Estrutura recomendada da documentação do projeto
+
+A documentação do projeto pode ser organizada em quatro arquivos principais:
+
+```text
+SalaSense/
+│
+├── documentacao/
+│   ├── metodologia.md
+│   ├── criterios_do_indice.md
+│   ├── diario_de_bordo.md
+│   └── descricao_tecnica.md
+│
+├── firmware/
+│   └── SalaSense_ESP32/
+│
+├── dashboard/
+│   ├── index.html
+│   ├── style.css
+│   ├── script.js
+│   └── dados_exemplo.csv
+│
+└── dados/
+    ├── dados_simulados.csv
+    └── dados_coletados.csv
+```
+
+Cada arquivo tem uma função específica:
+
+**metodologia.md**: descreve como a pesquisa será realizada, quais etapas serão seguidas, como os dados serão coletados e como serão analisados.
+
+**criterios_do_indice.md**: explica a lógica usada para transformar as medições ambientais em uma pontuação de 0 a 100.
+
+**diario_de_bordo.md**: registra o desenvolvimento real do projeto em ordem cronológica, com atividades, decisões, dificuldades e próximos passos.
+
+**descricao_tecnica.md**: descreve os componentes, a arquitetura do sistema, o fluxo de dados e a relação entre hardware, firmware e dashboard.
+
+---
+
+# 3. Critérios do Índice de Conforto Ambiental Escolar
+
+## 3.1. Nome do índice
+
+O projeto utilizará o **Índice de Conforto Ambiental Escolar**, abreviado como **ICAE**.
+
+O ICAE é uma pontuação de 0 a 100 criada para sintetizar as condições ambientais medidas pelo protótipo SalaSense. O índice não tem a função de substituir avaliações técnicas profissionais de ergonomia, acústica, iluminação ou qualidade ambiental, mas serve como um indicador experimental para comparar diferentes salas, horários e condições de uso.
+
+## 3.2. Variáveis consideradas
+
+O índice considera quatro variáveis principais:
+
+| Variável               | Sensor previsto | Unidade ou escala | Função no índice                   |
+| ---------------------- | --------------- | ----------------: | ---------------------------------- |
+| Temperatura            | BME280          |                °C | Avaliar conforto térmico           |
+| Umidade relativa do ar | BME280          |                 % | Avaliar condição do ar ambiente    |
+| Luminosidade           | BH1750          |               lux | Avaliar iluminação do ambiente     |
+| Ruído relativo         | KY-038          |           0 a 100 | Estimar variação do nível de ruído |
+
+A pressão atmosférica também poderá ser registrada pelo BME280, mas não será usada inicialmente no cálculo do índice, pois seu impacto direto no conforto em sala de aula é menos perceptível para a proposta inicial do projeto.
+
+## 3.3. Escala do índice
+
+O ICAE será calculado em uma escala de **0 a 100 pontos**:
+
+| Pontuação | Classificação | Interpretação                                                              |
+| --------: | ------------- | -------------------------------------------------------------------------- |
+|  80 a 100 | Adequado      | O ambiente apresenta boas condições gerais de permanência.                 |
+|   60 a 79 | Atenção       | O ambiente possui um ou mais fatores que merecem acompanhamento.           |
+|    0 a 59 | Inadequado    | O ambiente apresenta condições que podem comprometer o conforto ambiental. |
+
+## 3.4. Distribuição dos pesos
+
+A pontuação inicial do ambiente será de 100 pontos. A cada leitura, o sistema subtrai pontos conforme as variáveis se afastam das faixas consideradas adequadas.
+
+| Critério               | Peso máximo de penalização |
+| ---------------------- | -------------------------: |
+| Temperatura            |                  30 pontos |
+| Umidade relativa do ar |                  20 pontos |
+| Luminosidade           |                  25 pontos |
+| Ruído relativo         |                  25 pontos |
+| Total                  |                 100 pontos |
+
+A escolha dos pesos considera que temperatura e ruído tendem a ser fatores de percepção imediata em sala de aula, enquanto luminosidade e umidade também interferem no conforto, mas podem variar de acordo com o tipo de atividade, horário e estrutura física do ambiente.
+
+## 3.5. Critérios de temperatura
+
+|               Faixa de temperatura | Penalização | Interpretação                                         |
+| ---------------------------------: | ----------: | ----------------------------------------------------- |
+|                      20 °C a 28 °C |    0 pontos | Faixa considerada confortável para a análise inicial. |
+| 18 °C a 19,9 °C ou 28,1 °C a 32 °C |  -15 pontos | Faixa de atenção.                                     |
+|  Abaixo de 18 °C ou acima de 32 °C |  -30 pontos | Faixa crítica para conforto térmico.                  |
+
+A temperatura será medida em graus Celsius pelo sensor BME280. A classificação adotada no projeto tem caráter experimental e será usada para comparação entre horários e ambientes.
+
+## 3.6. Critérios de umidade relativa do ar
+
+|              Faixa de umidade | Penalização | Interpretação                                      |
+| ----------------------------: | ----------: | -------------------------------------------------- |
+|                     40% a 70% |    0 pontos | Faixa considerada adequada para a análise inicial. |
+|    30% a 39,9% ou 70,1% a 75% |  -10 pontos | Faixa de atenção.                                  |
+| Abaixo de 30% ou acima de 75% |  -20 pontos | Faixa crítica para conforto ambiental.             |
+
+A umidade será medida em porcentagem pelo sensor BME280. Valores muito baixos ou muito altos poderão indicar necessidade de ventilação, observação do ambiente ou acompanhamento em novos horários.
+
+## 3.7. Critérios de luminosidade
+
+|     Faixa de luminosidade | Penalização | Interpretação                                             |
+| ------------------------: | ----------: | --------------------------------------------------------- |
+| Igual ou acima de 300 lux |    0 pontos | Iluminação considerada suficiente para a análise inicial. |
+|             200 a 299 lux |  -15 pontos | Iluminação em faixa de atenção.                           |
+|         Abaixo de 200 lux |  -25 pontos | Iluminação insuficiente para a proposta do projeto.       |
+
+A luminosidade será medida em lux pelo sensor BH1750. O projeto observará se há variações entre horários, salas, posição do sensor e uso de iluminação natural ou artificial.
+
+## 3.8. Critérios de ruído relativo
+
+| Escala de ruído relativo | Penalização | Interpretação                            |
+| -----------------------: | ----------: | ---------------------------------------- |
+|                   0 a 50 |    0 pontos | Baixa variação de ruído.                 |
+|                  51 a 60 |   -8 pontos | Ruído moderado.                          |
+|                  61 a 75 |  -15 pontos | Ruído elevado.                           |
+|              Acima de 75 |  -25 pontos | Ruído crítico para a análise do projeto. |
+
+O sensor KY-038 será utilizado apenas para estimar variações relativas de ruído ambiente, e não como decibelímetro profissional. Ele não gravará áudio, não registrará conversas e não identificará pessoas. Sua função será indicar momentos com maior ou menor intensidade sonora relativa.
+
+## 3.9. Fórmula geral do índice
+
+A fórmula geral do ICAE será:
+
+```text
+ICAE = 100 - (Ptemperatura + Pumidade + Pluminosidade + Pruido)
+```
+
+Em que:
+
+```text
+Ptemperatura = penalização da temperatura
+Pumidade = penalização da umidade
+Pluminosidade = penalização da luminosidade
+Pruido = penalização do ruído relativo
+```
+
+Caso a soma das penalizações ultrapasse 100 pontos, o índice final será limitado a 0. Caso não haja penalização, o índice será 100.
+
+## 3.10. Exemplos de cálculo
+
+### Exemplo 1: ambiente adequado
+
+```text
+Temperatura: 24 °C → 0 pontos de penalização
+Umidade: 55% → 0 pontos de penalização
+Luminosidade: 450 lux → 0 pontos de penalização
+Ruído relativo: 35/100 → 0 pontos de penalização
+
+ICAE = 100 - 0 = 100
+Classificação: Adequado
+```
+
+### Exemplo 2: ambiente em atenção
+
+```text
+Temperatura: 29 °C → -15 pontos
+Umidade: 65% → 0 pontos
+Luminosidade: 280 lux → -15 pontos
+Ruído relativo: 55/100 → -8 pontos
+
+ICAE = 100 - 38 = 62
+Classificação: Atenção
+```
+
+### Exemplo 3: ambiente inadequado
+
+```text
+Temperatura: 33 °C → -30 pontos
+Umidade: 78% → -20 pontos
+Luminosidade: 150 lux → -25 pontos
+Ruído relativo: 82/100 → -25 pontos
+
+ICAE = 100 - 100 = 0
+Classificação: Inadequado
+```
+
+## 3.11. Recomendações automáticas
+
+Além da classificação, o sistema poderá gerar recomendações simples. As recomendações seguirão uma ordem de prioridade, considerando primeiro os fatores mais críticos.
+
+| Condição observada             | Recomendação gerada                                   |
+| ------------------------------ | ----------------------------------------------------- |
+| Índice igual ou acima de 80    | Ambiente adequado para permanência.                   |
+| Temperatura acima de 28 °C     | Verificar ventilação e reduzir acúmulo de calor.      |
+| Temperatura abaixo de 20 °C    | Verificar conforto térmico em ambiente frio.          |
+| Umidade abaixo de 40%          | Observar baixa umidade do ar no ambiente.             |
+| Umidade acima de 70%           | Verificar ventilação devido à umidade elevada.        |
+| Luminosidade abaixo de 300 lux | Melhorar iluminação ou reposicionar atividades.       |
+| Ruído acima de 60/100          | Reduzir fontes de ruído e observar horários críticos. |
+| Nenhum fator isolado dominante | Ambiente em atenção; acompanhar novas medições.       |
+
+## 3.12. Limitações do índice
+
+O ICAE é uma proposta experimental desenvolvida para fins de pesquisa escolar e prototipagem. Portanto, apresenta algumas limitações:
+
+1. O KY-038 não mede decibéis com precisão profissional, apenas variações relativas de intensidade sonora.
+2. O índice não substitui laudos técnicos de acústica, ergonomia, climatização ou iluminação.
+3. As faixas de classificação podem ser ajustadas após revisão bibliográfica mais aprofundada ou orientação técnica.
+4. Os dados coletados dependem da posição do sensor, horário, ocupação da sala e condições climáticas externas.
+5. A primeira versão do projeto prioriza comparação e análise exploratória, não diagnóstico definitivo.
+
+Essas limitações devem ser apresentadas de forma transparente no projeto, pois demonstram rigor científico e consciência metodológica.
+
+---
+
+# 4. Metodologia do projeto
+
+## 4.1. Tipo de pesquisa
+
+A pesquisa caracteriza-se como **aplicada**, **experimental**, **quantitativa** e de **desenvolvimento tecnológico**.
+
+É aplicada porque busca desenvolver uma solução prática para um problema observado no ambiente escolar: a ausência de monitoramento simples e acessível das condições ambientais das salas de aula.
+
+É experimental porque envolve a construção e o teste de um protótipo composto por sensores, microcontrolador, sistema de armazenamento e dashboard de visualização.
+
+É quantitativa porque os dados coletados serão numéricos, incluindo temperatura, umidade, pressão atmosférica, luminosidade, ruído relativo e índice de conforto.
+
+É de desenvolvimento tecnológico porque envolve a criação de um sistema funcional de baixo custo, com integração entre hardware, firmware, armazenamento e análise de dados.
+
+## 4.2. Problema metodológico
+
+A pesquisa parte do seguinte problema:
+
+**Como desenvolver um sistema de baixo custo capaz de monitorar condições ambientais em salas de aula e transformar esses dados em informações úteis para análise do conforto escolar?**
+
+## 4.3. Hipótese
+
+A hipótese do projeto é que um sistema baseado em sensores de baixo custo, conectado a um microcontrolador ESP32 e associado a um dashboard de visualização, pode registrar dados ambientais de salas de aula e indicar padrões de conforto ou desconforto ao longo do tempo.
+
+## 4.4. Materiais previstos
+
+Para o desenvolvimento do protótipo, serão utilizados:
+
+| Material              | Função                                                                 |
+| --------------------- | ---------------------------------------------------------------------- |
+| ESP32                 | Microcontrolador responsável pelo processamento e controle do sistema. |
+| BME280                | Sensor de temperatura, umidade e pressão atmosférica.                  |
+| BH1750                | Sensor de luminosidade em lux.                                         |
+| KY-038                | Sensor de ruído relativo.                                              |
+| Protoboard            | Base para montagem inicial sem solda.                                  |
+| Jumpers               | Conexões entre sensores e microcontrolador.                            |
+| Cabo USB              | Alimentação e programação do ESP32.                                    |
+| Módulo microSD        | Registro local dos dados coletados.                                    |
+| Cartão microSD        | Armazenamento dos arquivos CSV.                                        |
+| Computador            | Programação, análise e visualização dos dados.                         |
+| Dashboard HTML/CSS/JS | Visualização dos registros, gráficos e recomendações.                  |
+
+## 4.5. Etapas da pesquisa
+
+### Etapa 1: Levantamento bibliográfico
+
+Será realizado um levantamento de referências sobre conforto ambiental em espaços escolares, monitoramento com sensores, sistemas embarcados, Internet das Coisas, uso de microcontroladores e análise de dados ambientais.
+
+Essa etapa servirá para fundamentar a escolha das variáveis monitoradas e justificar a importância do projeto.
+
+### Etapa 2: Definição das variáveis ambientais
+
+Serão selecionadas as variáveis que poderão ser medidas com sensores de baixo custo:
+
+* temperatura;
+* umidade relativa do ar;
+* pressão atmosférica;
+* luminosidade;
+* ruído relativo.
+
+A pressão atmosférica será registrada como dado complementar. O índice principal utilizará temperatura, umidade, luminosidade e ruído relativo.
+
+### Etapa 3: Desenvolvimento do firmware
+
+Será desenvolvido um firmware para ESP32 utilizando C++ no ambiente PlatformIO, com framework Arduino. O código será responsável por:
+
+* inicializar os sensores;
+* realizar leituras periódicas;
+* calcular o Índice de Conforto Ambiental Escolar;
+* classificar o ambiente;
+* gerar recomendações automáticas;
+* salvar os dados em arquivo CSV no cartão microSD.
+
+Antes da chegada dos componentes físicos, o firmware poderá ser desenvolvido em modo de simulação, com dados fictícios, permitindo testar a lógica do índice, o formato do CSV e a integração com o dashboard.
+
+### Etapa 4: Desenvolvimento do dashboard
+
+Será desenvolvido um dashboard em HTML, CSS e JavaScript, sem dependência obrigatória de internet, para visualização dos dados ambientais. O dashboard permitirá:
+
+* importar arquivo CSV;
+* visualizar médias dos dados coletados;
+* filtrar registros por sala e classificação;
+* exibir gráficos de índice, temperatura, umidade, luminosidade e ruído;
+* listar recomendações automáticas;
+* apresentar tabela com registros coletados.
+
+### Etapa 5: Montagem do protótipo
+
+Após a chegada dos componentes, o protótipo será montado inicialmente em protoboard. Os sensores BME280 e BH1750 serão conectados ao ESP32 por comunicação I2C, enquanto o KY-038 será conectado a uma entrada analógica. O módulo microSD será conectado ao ESP32 por comunicação SPI.
+
+A montagem será testada por etapas, validando primeiro cada sensor separadamente e, posteriormente, o funcionamento integrado do sistema.
+
+### Etapa 6: Coleta de dados
+
+A coleta de dados será realizada em ambiente escolar, preferencialmente em uma ou mais salas de aula. O protótipo será posicionado em local fixo e seguro, sem interferir nas atividades da turma.
+
+Os dados serão registrados em intervalos regulares. Inicialmente, sugere-se uma coleta a cada cinco minutos. Caso necessário, esse intervalo poderá ser ajustado conforme a estabilidade do sistema e a duração dos testes.
+
+Os registros serão salvos em arquivo CSV contendo:
+
+```csv
+tempo_ms,sala,temperatura,umidade,pressao,luminosidade,ruido,indice,classificacao,recomendacao
+```
+
+## 4.6. Procedimentos de coleta
+
+A coleta poderá seguir o seguinte protocolo:
+
+1. Definir a sala ou os ambientes de teste.
+2. Posicionar o protótipo em local estável, longe de contato direto com pessoas.
+3. Registrar no diário de bordo a data, horário, sala, condição observada e objetivo da coleta.
+4. Ligar o sistema e verificar se os dados estão sendo salvos corretamente.
+5. Manter o protótipo coletando dados por período definido.
+6. Transferir o arquivo CSV para o computador.
+7. Importar o arquivo no dashboard.
+8. Analisar médias, gráficos, classificações e recomendações.
+9. Registrar os resultados e observações no diário de bordo.
+
+## 4.7. Cuidados éticos e de privacidade
+
+O projeto não coletará nomes, imagens, vozes, conversas ou qualquer dado pessoal de estudantes, professores ou servidores. O sensor KY-038 será usado apenas para medir variação relativa de ruído, sem gravação de áudio.
+
+Caso sejam utilizadas fotografias para documentação, deve-se evitar a identificação de pessoas. Quando necessário, rostos devem ser borrados ou as imagens devem ser feitas apenas do protótipo e do ambiente vazio.
+
+## 4.8. Tratamento e análise dos dados
+
+Após a coleta, os dados serão analisados por meio do dashboard e, se necessário, por planilhas eletrônicas. A análise envolverá:
+
+* cálculo de médias por variável;
+* comparação entre horários;
+* comparação entre ambientes, se houver mais de uma sala;
+* identificação de registros adequados, em atenção e inadequados;
+* observação de padrões de temperatura, umidade, luminosidade e ruído;
+* análise das recomendações mais frequentes.
+
+## 4.9. Resultados esperados
+
+Espera-se que o projeto resulte em:
+
+1. Um protótipo funcional de monitoramento ambiental escolar.
+2. Um firmware capaz de coletar, processar e armazenar dados ambientais.
+3. Um dashboard para visualização dos registros coletados.
+4. Um índice experimental de conforto ambiental escolar.
+5. Dados preliminares sobre as condições ambientais de uma ou mais salas.
+6. Recomendações simples para melhoria do conforto no ambiente escolar.
+
+## 4.10. Validação do sistema
+
+A validação será feita em três níveis:
+
+**Validação técnica:** verificar se sensores, microcontrolador e microSD funcionam corretamente.
+
+**Validação lógica:** verificar se o índice de conforto calcula pontuações coerentes com os dados coletados.
+
+**Validação visual:** verificar se o dashboard apresenta corretamente os registros, gráficos e recomendações.
+
+---
+
+# 5. Diário de bordo
+
+## 5.1. Finalidade do diário de bordo
+
+O diário de bordo tem a função de registrar, em ordem cronológica, todas as atividades realizadas durante o desenvolvimento do projeto. Ele deve demonstrar que a pesquisa foi construída progressivamente, com registros de decisões, testes, dificuldades, correções e resultados.
+
+O diário de bordo deve ser preenchido sempre que houver avanço no projeto, mesmo que pequeno. Ele não deve registrar apenas sucessos, mas também erros, problemas e alterações, pois isso mostra o processo real de investigação.
+
+## 5.2. Modelo de registro diário
+
+Cada entrada do diário pode seguir este modelo:
+
+```text
+Data:
+Horário aproximado:
+Local:
+Responsáveis pela atividade:
+
+Atividade realizada:
+
+Objetivo da atividade:
+
+Procedimentos adotados:
+
+Resultados observados:
+
+Dificuldades encontradas:
+
+Decisões tomadas:
+
+Próximos passos:
+
+Evidências registradas:
+```
+
+## 5.3. Exemplo de diário de bordo — Dia 1
+
+```text
+Data: ___/___/2026
+Horário aproximado: ___h___
+Local: ______________________
+Responsáveis pela atividade: ______________________
+
+Atividade realizada:
+Definição inicial da proposta do projeto SalaSense.
+
+Objetivo da atividade:
+Estabelecer o tema, o problema de pesquisa e a ideia geral do protótipo a ser desenvolvido.
+
+Procedimentos adotados:
+Foi discutida a possibilidade de desenvolver um sistema de baixo custo para monitorar condições ambientais em salas de aula. Foram escolhidas como variáveis iniciais a temperatura, a umidade relativa do ar, a luminosidade e o ruído relativo.
+
+Resultados observados:
+A proposta mostrou-se viável por utilizar componentes acessíveis, como ESP32, BME280, BH1750, KY-038 e módulo microSD. Também foi definida a ideia de criar um dashboard para visualização dos dados coletados.
+
+Dificuldades encontradas:
+Ainda não havia componentes físicos disponíveis para montagem, sendo necessário iniciar o desenvolvimento por meio de simulação e planejamento do software.
+
+Decisões tomadas:
+Foi decidido que o projeto terá uma versão inicial em modo de simulação, permitindo testar o firmware e o dashboard antes da chegada dos sensores.
+
+Próximos passos:
+Desenvolver a primeira versão do firmware e definir os critérios do Índice de Conforto Ambiental Escolar.
+
+Evidências registradas:
+Anotações iniciais do projeto e estrutura de pastas criada no computador.
+```
+
+## 5.4. Exemplo de diário de bordo — Dia 2
+
+```text
+Data: ___/___/2026
+Horário aproximado: ___h___
+Local: ______________________
+Responsáveis pela atividade: ______________________
+
+Atividade realizada:
+Definição dos critérios do Índice de Conforto Ambiental Escolar.
+
+Objetivo da atividade:
+Criar uma forma de transformar os dados coletados pelos sensores em uma pontuação simples e compreensível.
+
+Procedimentos adotados:
+Foram definidos pesos para cada variável ambiental. A temperatura recebeu peso de 30 pontos, a umidade 20 pontos, a luminosidade 25 pontos e o ruído relativo 25 pontos. Também foram definidas três classificações: adequado, atenção e inadequado.
+
+Resultados observados:
+Foi possível criar uma lógica inicial de cálculo, em que o ambiente começa com 100 pontos e perde pontuação conforme as variáveis se afastam das faixas definidas como adequadas.
+
+Dificuldades encontradas:
+Foi necessário deixar claro que o índice possui caráter experimental e que o sensor KY-038 não mede decibéis de forma profissional.
+
+Decisões tomadas:
+O índice será chamado de ICAE, Índice de Conforto Ambiental Escolar. O ruído será tratado como valor relativo, em escala de 0 a 100.
+
+Próximos passos:
+Implementar a lógica do índice no firmware e no dashboard.
+
+Evidências registradas:
+Tabela de pesos e critérios de classificação do índice.
+```
+
+## 5.5. Exemplo de diário de bordo — Dia 3
+
+```text
+Data: ___/___/2026
+Horário aproximado: ___h___
+Local: ______________________
+Responsáveis pela atividade: ______________________
+
+Atividade realizada:
+Desenvolvimento inicial do firmware do ESP32 em modo de simulação.
+
+Objetivo da atividade:
+Criar um código capaz de simular leituras ambientais, calcular o índice de conforto e gerar saída em formato CSV.
+
+Procedimentos adotados:
+Foi utilizado o PlatformIO no Visual Studio Code. O firmware foi estruturado com modo de simulação, permitindo gerar valores fictícios de temperatura, umidade, pressão, luminosidade e ruído relativo.
+
+Resultados observados:
+O código foi compilado sem erros após a configuração das bibliotecas necessárias. A estrutura do programa foi preparada para futuramente alternar entre modo simulado e modo real.
+
+Dificuldades encontradas:
+Ocorreram erros iniciais relacionados à configuração de bibliotecas e declaração de funções no PlatformIO, sendo necessário ajustar o arquivo de configuração e inserir protótipos das funções.
+
+Decisões tomadas:
+Foi decidido manter a constante MODO_SIMULACAO para permitir testes antes da chegada dos componentes físicos.
+
+Próximos passos:
+Criar o dashboard para leitura dos dados CSV simulados.
+
+Evidências registradas:
+Arquivo main.cpp e configuração platformio.ini.
+```
+
+## 5.6. Exemplo de diário de bordo — Dia 4
+
+```text
+Data: ___/___/2026
+Horário aproximado: ___h___
+Local: ______________________
+Responsáveis pela atividade: ______________________
+
+Atividade realizada:
+Desenvolvimento do dashboard do projeto.
+
+Objetivo da atividade:
+Criar uma interface visual para importar arquivos CSV, visualizar os dados ambientais e apresentar gráficos e recomendações.
+
+Procedimentos adotados:
+Foi desenvolvido um dashboard com HTML, CSS e JavaScript, contendo cards de médias, gráficos, filtros por sala e classificação, tabela de registros e recomendações automáticas.
+
+Resultados observados:
+O dashboard funcionou corretamente com dados de exemplo. Foi possível visualizar temperatura média, umidade média, luminosidade média, ruído relativo médio, índice médio e distribuição das classificações.
+
+Dificuldades encontradas:
+Foi necessário padronizar o formato do CSV para que futuramente o firmware do ESP32 e o dashboard utilizem a mesma estrutura de dados.
+
+Decisões tomadas:
+Foi definido que o CSV seguirá o seguinte padrão: tempo_ms, sala, temperatura, umidade, pressao, luminosidade, ruido, indice, classificacao e recomendacao.
+
+Próximos passos:
+Ajustar o firmware para gerar exatamente o mesmo padrão de CSV utilizado pelo dashboard.
+
+Evidências registradas:
+Arquivos index.html, style.css, script.js e dados_exemplo.csv.
+```
+
+## 5.7. Exemplo de diário de bordo — Dia 5
+
+```text
+Data: ___/___/2026
+Horário aproximado: ___h___
+Local: ______________________
+Responsáveis pela atividade: ______________________
+
+Atividade realizada:
+Planejamento da montagem física do protótipo.
+
+Objetivo da atividade:
+Definir como os componentes serão conectados ao ESP32 quando chegarem.
+
+Procedimentos adotados:
+Foram definidos os pinos sugeridos para conexão dos sensores. O BME280 e o BH1750 utilizarão comunicação I2C, compartilhando os pinos SDA e SCL. O KY-038 será ligado a uma entrada analógica e o módulo microSD será conectado por SPI.
+
+Resultados observados:
+A arquitetura de hardware mostrou-se viável e compatível com o ESP32. Também foi definida a necessidade de testar cada sensor separadamente antes da integração final.
+
+Dificuldades encontradas:
+A montagem física ainda não pôde ser realizada por ausência dos componentes.
+
+Decisões tomadas:
+Quando os componentes chegarem, os testes serão feitos na seguinte ordem: ESP32, BME280, BH1750, KY-038, microSD e integração final.
+
+Próximos passos:
+Aguardar os componentes e manter a documentação técnica atualizada.
+
+Evidências registradas:
+Tabela de pinos, lista de materiais e planejamento de testes.
+```
+
+## 5.8. Tabela de controle do diário de bordo
+
+| Nº | Data         | Atividade                         | Status             | Evidência                        |
+| -: | ------------ | --------------------------------- | ------------------ | -------------------------------- |
+|  1 | ***/***/2026 | Definição do tema e problema      | Concluído          | Anotações iniciais               |
+|  2 | ***/***/2026 | Definição dos critérios do índice | Concluído          | Tabela do ICAE                   |
+|  3 | ***/***/2026 | Firmware em modo simulação        | Em desenvolvimento | main.cpp                         |
+|  4 | ***/***/2026 | Dashboard inicial                 | Concluído          | index.html, style.css, script.js |
+|  5 | ***/***/2026 | Planejamento da montagem          | Em andamento       | Lista de pinos e componentes     |
+|  6 | ***/***/2026 | Teste do BME280                   | Pendente           | Leitura serial                   |
+|  7 | ***/***/2026 | Teste do BH1750                   | Pendente           | Leitura em lux                   |
+|  8 | ***/***/2026 | Teste do KY-038                   | Pendente           | Leitura analógica                |
+|  9 | ***/***/2026 | Teste do microSD                  | Pendente           | Arquivo CSV criado               |
+| 10 | ***/***/2026 | Coleta de dados reais             | Pendente           | dados_coletados.csv              |
+
+---
+
+# 6. Descrição técnica do sistema
+
+## 6.1. Arquitetura geral
+
+O sistema será organizado em quatro camadas:
+
+```text
+Ambiente da sala de aula
+        ↓
+Sensores ambientais
+        ↓
+ESP32 com firmware SalaSense
+        ↓
+Arquivo CSV no microSD
+        ↓
+Dashboard de análise
+```
+
+## 6.2. Fluxo dos dados
+
+1. Os sensores realizam leituras ambientais.
+2. O ESP32 recebe os valores medidos.
+3. O firmware calcula o Índice de Conforto Ambiental Escolar.
+4. O sistema classifica o ambiente como adequado, atenção ou inadequado.
+5. Os dados são salvos em formato CSV.
+6. O arquivo CSV é importado no dashboard.
+7. O dashboard apresenta gráficos, médias, tabela e recomendações.
+
+## 6.3. Pinos planejados
+
+| Componente | Pino do componente | Pino sugerido no ESP32 |
+| ---------- | ------------------ | ---------------------- |
+| BME280     | VCC                | 3V3                    |
+| BME280     | GND                | GND                    |
+| BME280     | SDA                | GPIO 21                |
+| BME280     | SCL                | GPIO 22                |
+| BH1750     | VCC                | 3V3                    |
+| BH1750     | GND                | GND                    |
+| BH1750     | SDA                | GPIO 21                |
+| BH1750     | SCL                | GPIO 22                |
+| KY-038     | VCC                | 3V3                    |
+| KY-038     | GND                | GND                    |
+| KY-038     | AO                 | GPIO 34                |
+| microSD    | CS                 | GPIO 5                 |
+| microSD    | SCK                | GPIO 18                |
+| microSD    | MOSI               | GPIO 23                |
+| microSD    | MISO               | GPIO 19                |
+
+## 6.4. Formato final do CSV
+
+O formato final do arquivo CSV será:
+
+```csv
+tempo_ms,sala,temperatura,umidade,pressao,luminosidade,ruido,indice,classificacao,recomendacao
+```
+
+Exemplo:
+
+```csv
+300000,Sala 1,25.4,61.0,1012.3,420,44,100,Adequado,Ambiente adequado para permanencia.
+600000,Sala 1,29.2,65.0,1011.5,280,64,55,Inadequado,Verificar ventilacao e reduzir acumulacao de calor.
+```
+
+## 6.5. Relação entre software e metodologia
+
+O firmware e o dashboard não são apenas partes técnicas do projeto; eles fazem parte da metodologia da pesquisa. O firmware coleta e organiza os dados, enquanto o dashboard permite análise, visualização e interpretação dos resultados. Dessa forma, o software é o instrumento que transforma medições ambientais em evidências para a pesquisa.
+
+---
+
+# 7. Texto pronto para colocar na seção “Aspectos metodológicos”
+
+A pesquisa será desenvolvida por meio da construção e avaliação de um protótipo de monitoramento ambiental escolar denominado SalaSense. Inicialmente, será realizado um levantamento bibliográfico sobre conforto ambiental em salas de aula, uso de sensores de baixo custo, sistemas embarcados e análise de dados ambientais. Em seguida, serão definidas as variáveis monitoradas pelo sistema: temperatura, umidade relativa do ar, pressão atmosférica, luminosidade e ruído relativo.
+
+O protótipo será desenvolvido com o microcontrolador ESP32, sensor BME280 para temperatura, umidade e pressão, sensor BH1750 para luminosidade, sensor KY-038 para estimativa relativa de ruído ambiente e módulo microSD para armazenamento dos dados. O firmware será programado em C++ com framework Arduino no ambiente PlatformIO. O sistema realizará leituras periódicas, calculará o Índice de Conforto Ambiental Escolar e salvará os registros em arquivo CSV.
+
+Também será desenvolvido um dashboard em HTML, CSS e JavaScript para visualização dos dados coletados. Esse painel permitirá importar o arquivo CSV, apresentar médias, gráficos, classificações e recomendações. Antes da montagem física, o sistema será testado com dados simulados para validar a lógica do índice e o funcionamento do dashboard.
+
+Após a montagem do protótipo, serão realizados testes individuais dos sensores e, posteriormente, testes integrados. A coleta de dados será feita em ambiente escolar, com o protótipo posicionado em local fixo e seguro. O sistema não coletará nomes, imagens, vozes ou qualquer dado pessoal, sendo o sensor de ruído utilizado apenas para registrar variações relativas de intensidade sonora, sem gravação de áudio.
+
+Os dados obtidos serão analisados quantitativamente por meio de médias, comparações entre horários e classificação das leituras em adequado, atenção ou inadequado. Os resultados serão usados para identificar padrões ambientais e propor recomendações simples para melhoria do conforto em sala de aula.
+
+---
+
+# 8. Texto pronto para colocar na seção “Resultados esperados”
+
+Espera-se desenvolver um protótipo funcional capaz de coletar dados ambientais em salas de aula, processá-los automaticamente e armazená-los em formato CSV. Também se espera validar a aplicação do Índice de Conforto Ambiental Escolar como ferramenta experimental de classificação das condições ambientais, permitindo identificar situações adequadas, em atenção ou inadequadas.
+
+Como resultado técnico, espera-se obter um sistema composto por firmware embarcado, sensores de baixo custo, armazenamento local em microSD e dashboard digital para visualização dos dados. Como resultado científico, espera-se produzir registros ambientais que permitam analisar variações de temperatura, umidade, luminosidade e ruído relativo ao longo do tempo.
+
+Além disso, espera-se que o projeto contribua para a discussão sobre o uso de tecnologias acessíveis no ambiente escolar, demonstrando como sensores e análise de dados podem apoiar decisões simples relacionadas ao conforto, à permanência e à qualidade dos espaços de aprendizagem.
+
+---
+
+# 9. Texto pronto sobre ética e privacidade
+
+O projeto foi planejado de forma a não coletar dados pessoais de estudantes, professores ou demais membros da comunidade escolar. O sistema registra apenas variáveis ambientais, como temperatura, umidade, pressão, luminosidade e ruído relativo. O sensor KY-038 não grava áudio, não armazena conversas e não permite identificação de pessoas, sendo utilizado apenas para estimar variações de intensidade sonora no ambiente.
+
+Durante a documentação do projeto, serão evitadas imagens que identifiquem pessoas. Caso sejam utilizadas fotografias do ambiente escolar, elas deverão priorizar o protótipo, a montagem e os equipamentos, sem exposição de rostos ou informações pessoais. Dessa forma, a pesquisa busca preservar a privacidade dos envolvidos e manter foco exclusivamente nas condições ambientais do espaço físico analisado.

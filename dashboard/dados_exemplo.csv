@@ -1,0 +1,19 @@
+tempo_ms,sala,temperatura,umidade,pressao,luminosidade,ruido,indice,classificacao,recomendacao
+0,Sala 1,24.5,58.2,1012.4,460,35,100,Adequado,Ambiente adequado para permanencia.
+300000,Sala 1,25.1,60.1,1012.0,430,43,100,Adequado,Ambiente adequado para permanencia.
+600000,Sala 1,27.3,62.5,1011.8,390,52,92,Adequado,Ambiente adequado para permanencia.
+900000,Sala 1,29.2,65.0,1011.5,280,64,55,Inadequado,Verificar ventilacao e reduzir acumulacao de calor.
+1200000,Sala 1,30.1,68.1,1011.2,260,70,45,Inadequado,Verificar ventilacao e reduzir acumulacao de calor.
+1500000,Sala 1,28.4,61.4,1012.1,340,58,77,Atencao,Verificar ventilacao e reduzir acumulacao de calor.
+1800000,Sala 2,23.8,55.0,1012.8,510,31,100,Adequado,Ambiente adequado para permanencia.
+2100000,Sala 2,24.4,56.5,1012.6,495,38,100,Adequado,Ambiente adequado para permanencia.
+2400000,Sala 2,26.0,59.1,1012.2,410,49,100,Adequado,Ambiente adequado para permanencia.
+2700000,Sala 2,27.8,63.5,1011.9,310,56,77,Atencao,Ambiente em atencao; acompanhar novas medicoes.
+3000000,Sala 2,29.5,69.2,1011.3,240,61,55,Inadequado,Verificar ventilacao e reduzir acumulacao de calor.
+3300000,Sala 2,28.7,71.0,1011.1,290,59,60,Atencao,Verificar ventilacao e reduzir acumulacao de calor.
+3600000,Laboratorio,25.0,57.0,1012.7,650,44,100,Adequado,Ambiente adequado para permanencia.
+3900000,Laboratorio,25.7,58.2,1012.5,630,48,100,Adequado,Ambiente adequado para permanencia.
+4200000,Laboratorio,26.5,61.8,1012.0,590,53,92,Adequado,Ambiente adequado para permanencia.
+4500000,Laboratorio,27.1,64.0,1011.9,560,57,92,Adequado,Ambiente adequado para permanencia.
+4800000,Laboratorio,28.9,66.5,1011.4,520,62,70,Atencao,Verificar ventilacao e reduzir acumulacao de calor.
+5100000,Laboratorio,29.3,68.8,1011.0,500,67,70,Atencao,Verificar ventilacao e reduzir acumulacao de calor.

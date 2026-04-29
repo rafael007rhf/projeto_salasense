@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SalaSense Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Projeto SalaSense</p>
+      <h1>Dashboard de Conforto Ambiental Escolar</h1>
+      <p class="subtitle">Visualização de temperatura, umidade, pressão, luminosidade, ruído relativo e índice de conforto.</p>
+    </div>
+    <div class="status-pill" id="statusFonte">Dados demonstrativos</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls">
+      <div>
+        <h2>Entrada de dados</h2>
+        <p>Use o CSV gerado pelo simulador ou futuramente pelo ESP32. O dashboard também funciona com os dados de exemplo.</p>
+      </div>
+
+      <div class="upload-box">
+        <input type="file" id="csvFile" accept=".csv" />
+        <button id="btnDemo">Carregar dados de exemplo</button>
+      </div>
+
+      <div class="filters">
+        <label>Sala
+          <select id="filtroSala"><option value="todas">Todas</option></select>
+        </label>
+        <label>Classificação
+          <select id="filtroClassificacao">
+            <option value="todas">Todas</option>
+            <option value="Adequado">Adequado</option>
+            <option value="Atencao">Atenção</option>
+            <option value="Inadequado">Inadequado</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="cards-grid">
+      <article class="card"><span>Temperatura média</span><strong id="mediaTemperatura">--</strong><small>°C</small></article>
+      <article class="card"><span>Umidade média</span><strong id="mediaUmidade">--</strong><small>%</small></article>
+      <article class="card"><span>Luminosidade média</span><strong id="mediaLuminosidade">--</strong><small>lux</small></article>
+      <article class="card"><span>Ruído relativo médio</span><strong id="mediaRuido">--</strong><small>/100</small></article>
+      <article class="card destaque"><span>Índice médio</span><strong id="mediaIndice">--</strong><small>/100</small></article>
+      <article class="card"><span>Total de registros</span><strong id="totalRegistros">--</strong><small>leituras</small></article>
+    </section>
+
+    <section class="charts-grid">
+      <article class="panel chart-panel">
+        <div class="panel-title"><h2>Índice de conforto ao longo do tempo</h2><p>Quanto maior o índice, melhor a condição ambiental.</p></div>
+        <canvas id="graficoIndice" width="900" height="320"></canvas>
+      </article>
+      <article class="panel chart-panel">
+        <div class="panel-title"><h2>Temperatura e umidade</h2><p>Comparação entre conforto térmico e umidade do ar.</p></div>
+        <canvas id="graficoTermico" width="900" height="320"></canvas>
+      </article>
+      <article class="panel chart-panel">
+        <div class="panel-title"><h2>Luminosidade e ruído</h2><p>Valores usados para identificar condições de atenção.</p></div>
+        <canvas id="graficoAmbiente" width="900" height="320"></canvas>
+      </article>
+      <article class="panel chart-panel">
+        <div class="panel-title"><h2>Distribuição das classificações</h2><p>Quantidade de leituras adequadas, em atenção e inadequadas.</p></div>
+        <canvas id="graficoClassificacao" width="900" height="320"></canvas>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title row"><div><h2>Recomendações principais</h2><p>Resumo automático das recomendações mais frequentes.</p></div></div>
+      <div id="recomendacoes" class="recommendations"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title row"><div><h2>Registros coletados</h2><p>Últimas leituras disponíveis após os filtros aplicados.</p></div></div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Tempo</th><th>Sala</th><th>Temp.</th><th>Umid.</th><th>Pressão</th><th>Luz</th><th>Ruído</th><th>Índice</th><th>Classificação</th><th>Recomendação</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaDados"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer><p>SalaSense — Protótipo de monitoramento ambiental escolar com ESP32, BME280, BH1750, KY-038 e microSD.</p></footer>
+  <script src="script.js"></script>
+</body>
+</html>
